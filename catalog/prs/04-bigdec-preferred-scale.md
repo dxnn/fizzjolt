@@ -26,6 +26,6 @@ Three commits, each with its own corpus rows; they touch the same functions in `
 
 **3. `(with-precision 0 …)` is unlimited precision.** A `MathContext` of precision 0 is exact arithmetic, but jolt rounded every BigDecimal result to no digits: `(with-precision 0 (+ 1.5M 1))` was `0M` (the JVM's `2.5M`), and `(with-precision 0 (/ 1M 3))` was `0M` where the JVM throws "Non-terminating decimal expansion".
 
-Tests: eleven corpus rows (JVM-sourced), each red before its commit. `make corpus`, `make numeric` (225/225) and `make unit` (bigdec-members, r3-bigdec) pass. 23 further edge forms (mixed long, ratio and double operands, value position, `-'`) agree with the JVM.
+Tests: eleven corpus rows (JVM-sourced), each red before its commit. `make corpus`, `make numeric` (225/225) and `make unit` (bigdec-members, r3-bigdec) pass. Of 23 further edge forms (mixed long, ratio and double operands, value position, `-'`), all agree with the JVM except the wording of two exception messages (`(- nil)`, `(- "a")`) and `(- Long/MIN_VALUE)`, which is the documented overflow promotion.
 
 Not changed: `.divide` with an explicit MathContext argument, which looks like it may throw on a non-terminating quotient instead of rounding. Not verified; out of scope here.
