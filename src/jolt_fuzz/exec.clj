@@ -22,7 +22,7 @@
                          (str/join ":" [(str m2 "/clojure/1.12.4/clojure-1.12.4.jar")
                                         (str m2 "/spec.alpha/0.5.238/spec.alpha-0.5.238.jar")
                                         (str m2 "/core.specs.alpha/0.4.74/core.specs.alpha-0.4.74.jar")]))
-     :jolt (env-or "FUZZ_JOLT" "../tmp/jolt-integ/jolt")
+     :jolt (env-or "FUZZ_JOLT" "../tmp/jolt-integ3/jolt")
      :runner (env-or "FUZZ_RUNNER" "runner/runner.clj")
      :stall-ms (parse-long (env-or "FUZZ_STALL_MS" "10000"))}))
 

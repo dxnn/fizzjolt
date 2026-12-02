@@ -26,7 +26,7 @@ and fixed on branches in ../jolt (PRs) or written up as issues.
 - `bb test` — self-tests; runs both runtimes, so needs the JDK and a jolt binary.
 - `bb fuzz :seed N :batches B :size S :out out/run-x`, then `bb reclassify`,
   `bb shrink`, `bb report` with the same `:out`.
-- jolt binary: `FUZZ_JOLT`, default ../tmp/jolt-integ/jolt (built from the
+- jolt binary: `FUZZ_JOLT`, default ../tmp/jolt-integ3/jolt (built from the
   local integration branch, which carries the fix branches, so the fuzzer finds
   new bugs rather than the ones already fixed).
 
@@ -35,7 +35,9 @@ and fixed on branches in ../jolt (PRs) or written up as issues.
   issues; scripts/publish.sh sends them, and its `--dry-run` passes. Nothing is
   pushed or filed yet: the user publishes.
 - ../jolt `integration/all-fixes-3` is every fix branch applied together, local
-  only; its corpus passes. Rebuild the fuzzer's binary from it.
+  only. Its corpus passes, and every CI gate that runs in the sandbox matches
+  main (163 pass; the 51 that fail on both need mktemp, network, GNU timeout
+  or Gambit). The default binary is built from it.
 - runs a, b, c (about 75,000 forms) are triaged. `scripts/recheck.clj`
   re-runs stored divergences on a new binary to see which a fix removed.
 

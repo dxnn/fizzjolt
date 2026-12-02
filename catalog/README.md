@@ -14,8 +14,8 @@ body.
 ## Pull requests
 
 Each branch is one or more commits off main `04710bed`, with corpus rows and a
-CHANGELOG entry. `make corpus` passes on every branch, and on all 20 of the
-first branches applied together.
+CHANGELOG entry. `make corpus` passes on every branch, and on all 27 applied
+together (local branch `integration/all-fixes-3`).
 
 | # | Branch | Fixes |
 |---|--------|-------|
@@ -56,9 +56,12 @@ conflict: 19 and 26 both edit the end of `fmt-general` in
 shared files (`bigdec.ss` for 04, 10, 11; `seq.ss` for 04, 16, 17, 22) merge
 without conflict.
 
-Not run here: the Gambit gates (no Gambit installed) and the gates that call
-`mktemp -d`, which the sandbox refuses. A full `make ci` outside the sandbox is
-the remaining check.
+Every CI gate was run one by one on main and on the 27 applied together: 163
+pass on both, and the same 51 fail on both: 49 hit the sandbox (`mktemp -d`,
+writes outside the tree), `lazyretain` needs GNU `timeout`, and
+`scifunctional` needs the network to fetch from Clojars. The Gambit gates are
+among the 49, so Gambit is unchecked. No gate that can run here regressed. A
+full `make ci` outside the sandbox is the remaining check.
 
 ## Issues
 
