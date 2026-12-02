@@ -49,6 +49,7 @@ bb reclassify :out out/run-1    # re-apply edited rules without re-running
 bb shrink :out out/run-1        # minimal forms for undocumented divergences
 bb report :out out/run-1        # out/run-1/catalog.md
 bb scripts/show.clj out/run-1   # high-severity divergences, shortest first
+bb -cp src scripts/recheck.clj out/recheck out/run-1   # re-run them on a new FUZZ_JOLT
 bb test                         # self-tests (runs both runtimes)
 ```
 
