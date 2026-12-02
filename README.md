@@ -53,7 +53,7 @@ bb -cp src scripts/recheck.clj out/recheck out/run-1   # re-run them on a new FU
 bb test                         # self-tests (runs both runtimes)
 ```
 
-Paths come from the environment: `FUZZ_JOLT` (default `../tmp/jolt-integ3/jolt`),
+Paths come from the environment: `FUZZ_JOLT` (default `../tmp/jolt-integ4/jolt`),
 `FUZZ_JAVA`, `FUZZ_CLOJURE_CP`, `FUZZ_STALL_MS` (default 10000).
 
 The findings, triaged, are in `catalog/`, and `scripts/publish.sh` pushes the

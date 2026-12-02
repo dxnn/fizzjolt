@@ -18,9 +18,15 @@ on earlier work cite it: PR 14 cites #940, PR 20 #1839 and #1894, issue 02
 
 ## Pull requests
 
-Each branch is one or more commits off main `04710bed`, with corpus rows and a
-CHANGELOG entry. `make corpus` passes on every branch, and on all 27 applied
-together (local branch `integration/all-fixes-3`).
+Each branch is one or more commits off main `e8afef70`, with corpus rows and a
+CHANGELOG entry. They were found and written on `04710bed` and rebased onto
+`e8afef70` on 2026-12-02. Each branch's code, corpus rows and CHANGELOG
+entries are unchanged by the rebase (09's seeds were re-minted at each of its
+commits); the entries now sit below the two that upstream added. `make corpus`
+passes on every branch, and on all 27 applied together (local branch
+`integration/all-fixes-4`, which also passes `make numeric`, `unit` and
+`mathfl`). Run on `e8afef70` without the fixes, all 56 corpus cases the
+branches add fail (41 wrong values, 15 crashes), and nothing else changes.
 
 | # | Branch | Fixes |
 |---|--------|-------|
@@ -61,19 +67,14 @@ conflict: 19 and 26 both edit the end of `fmt-general` in
 shared files (`bigdec.ss` for 04, 10, 11; `seq.ss` for 04, 16, 17, 22) merge
 without conflict.
 
-Upstream main has moved to `e8afef70` (55 commits) since `04710bed`. None of
-those commits fixes a catalog item, but two of them add Fixed entries at the
-spot where every branch adds its own, so each branch conflicts with main in
-`CHANGELOG.md`, and 09 also in the seed files. `corpus.edn`, `seq.ss`,
-`30-macros.clj` and `known-divergences.edn` changed on both sides, in separate
-places.
-
-Every CI gate was run one by one on main and on the 27 applied together: 163
+On the `04710bed` base, every CI gate was run one by one on main and on the 27
+applied together (`integration/all-fixes-3`): 163
 pass on both, and the same 51 fail on both: 49 hit the sandbox (`mktemp -d`,
 writes outside the tree), `lazyretain` needs GNU `timeout`, and
 `scifunctional` needs the network to fetch from Clojars. The Gambit gates are
-among the 49, so Gambit is unchecked. No gate that can run here regressed. A
-full `make ci` outside the sandbox is the remaining check.
+among the 49, so Gambit is unchecked. No gate that can run here regressed.
+The sweep was not repeated after the rebase. A full `make ci` outside the
+sandbox is the remaining check.
 
 ## Issues
 
