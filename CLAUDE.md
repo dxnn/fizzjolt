@@ -32,8 +32,9 @@ and fixed on branches in ../jolt (PRs) or written up as issues.
 
 ## State (2026-12-02)
 - catalog/ holds 27 PR descriptions (one per `fix/*` branch in ../jolt) and 11
-  issues; scripts/publish.sh sends them, and its `--dry-run` passes. Nothing is
-  pushed or filed yet: the user publishes.
+  issues, published 2026-12-02 through the fork `dxnn/jolt`
+  (`publish.sh --remote fork`): PRs jolt-lang/jolt#2008–#2034, issues
+  #2035–#2045, in catalog order.
 - The fix branches are rebased onto upstream main `e8afef70`, deduped against
   every upstream issue and PR. ../jolt `integration/all-fixes-4` is all 27 on
   that main, local only; its corpus passes, and the default binary is built

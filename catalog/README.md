@@ -11,6 +11,10 @@ a PR, in the body for an issue.
 (`branch:` and `title:` for a PR, `title:` for an issue), a blank line, then the
 body.
 
+Published on 2026-12-02 from the fork `dxnn/jolt`, in catalog order: PR NN is
+jolt-lang/jolt#(2007+NN), so #2008–#2034, and issue NN is #(2034+NN), so
+#2035–#2045.
+
 Checked on 2026-12-02 against every issue (370) and PR (1637) on
 jolt-lang/jolt, open and closed: none covers a catalog item. Texts that build
 on earlier work cite it: PR 14 cites #940, PR 20 #1839 and #1894, issue 02
