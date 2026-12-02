@@ -11,4 +11,4 @@ title: Give a BigDecimal zero its scale's exponent in format
 
 A BigDecimal zero's digits now carry the exponent its scale gives; `%f` still prints a plain zero, and a double zero is unchanged.
 
-Tests: one corpus row with ten cases (JVM-sourced), red on main. `make corpus` passes. Touches the same file as `fix/format-float-flags`, in different functions.
+Tests: one corpus row with ten cases (JVM-sourced), red on main. `make corpus` passes. Conflicts with `fix/format-float-flags` at the end of `fmt-general`, where that PR adds a `#f` argument to the `fmt-fixed` and `fmt-sci` calls: keep both changes.

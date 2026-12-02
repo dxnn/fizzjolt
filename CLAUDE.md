@@ -30,6 +30,15 @@ and fixed on branches in ../jolt (PRs) or written up as issues.
   local integration branch, which carries the fix branches, so the fuzzer finds
   new bugs rather than the ones already fixed).
 
+## State (2026-12-02)
+- catalog/ holds 27 PR descriptions (one per `fix/*` branch in ../jolt) and 11
+  issues; scripts/publish.sh sends them, and its `--dry-run` passes. Nothing is
+  pushed or filed yet: the user publishes.
+- ../jolt `integration/all-fixes-3` is every fix branch applied together, local
+  only; its corpus passes. Rebuild the fuzzer's binary from it.
+- runs a, b, c (about 75,000 forms) are triaged. `scripts/recheck.clj`
+  re-runs stored divergences on a new binary to see which a fix removed.
+
 ## Constraints
 - The sandbox blocks `mktemp -d` (macOS ignores TMPDIR), so jolt gates that call
   it cannot run here; use TMPDIR-based dirs in anything new.

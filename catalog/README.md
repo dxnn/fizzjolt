@@ -50,10 +50,11 @@ first branches applied together.
 Merging: every branch adds its CHANGELOG entry at the top of Unreleased /
 Fixed, so the branches conflict there with each other (keep both sides), and
 several add corpus rows beside each other (same). Branch 09 regenerates the
-seed files, so rebase it last and run `make remint` after rebasing. Branches
-19 and 26 touch `natives-format.ss` in different functions; 04 and 10, 11 touch
-`bigdec.ss`; 17 and 04 and 16 touch `seq.ss`; each pair applies cleanly with
-`git apply -3`.
+seed files, so rebase it last and run `make remint` after rebasing. One code
+conflict: 19 and 26 both edit the end of `fmt-general` in
+`natives-format.ss`; keep 26's zero test and 19's `#f` arguments. The other
+shared files (`bigdec.ss` for 04, 10, 11; `seq.ss` for 04, 16, 17, 22) merge
+without conflict.
 
 Not run here: the Gambit gates (no Gambit installed) and the gates that call
 `mktemp -d`, which the sandbox refuses. A full `make ci` outside the sandbox is
