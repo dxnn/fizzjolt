@@ -1,0 +1,168 @@
+(ns jolt-fuzz.compare
+  "Deciding whether two runtimes' results for one form diverge, and how badly.
+
+  A result is a runner line: a canonical value, or \"!THROW <class> <root
+  class> <message>\", \"!READ …\", \"!HANG\", \"!CRASH\". Both sides are
+  normalized first (identity hashes, gensym numbers, the BigInt N suffix),
+  then classified into a bucket. A bucket's severity says whether it is worth
+  a person's time: jolt failing where the JVM answers is; jolt answering where
+  the JVM throws is mostly the documented permissive superset.
+
+  Known divergences are matched by rules, each naming the entry in jolt's
+  test/conformance/known-divergences.edn (or the README) that documents it.
+  A matched divergence is counted under the rule, not reported."
+  (:require [clojure.string :as str]))
+
+(defn normalize [s]
+  (-> s
+      (str/replace #"([A-Za-z;$_])@[0-9a-f]+" "$1@H")
+      (str/replace #"0x[0-9a-f]+" "0xH")
+      (str/replace #"G__\d+" "G__N")
+      (str/replace #"__\d+__auto__" "__N__auto__")
+      (str/replace #"\bp\d*__\d+#" "p#")
+      (str/replace #"\brest__\d+#" "rest#")
+      (str/replace #"\$fn__\d+" "\\$fn__N")
+      (str/replace #"\beval\d+" "evalN")
+      ;; one exact integer type: 5N and 5 are the same value on jolt
+      (str/replace #"(\d)N\b" "$1")
+      ;; the JDK's ClassCastException names the classes' modules; jolt has none
+      (str/replace #" \([^()]*(?:module|loader)[^()]*\)" "")))
+
+(defn parse-result [s]
+  (let [s (normalize (or s "!MISSING"))]
+    (cond
+      (= s "!HANG") {:kind :hang}
+      (= s "!CRASH") {:kind :crash}
+      (= s "!MISSING") {:kind :crash}
+      (str/starts-with? s "!READ ") (assoc (parse-result (subs s 6)) :read true)
+      (str/starts-with? s "!THROW ")
+      (let [[_ cls root msg] (re-matches #"!THROW (\S+) (\S+) (.*)" s)]
+        {:kind :throw :cls cls :root root :msg (or msg "") :text s})
+      :else {:kind :value :text s})))
+
+(def severity
+  {:value :high :jolt-throws :high :jolt-hang :high :jolt-crash :high
+   :jvm-throws :low :throw-class :low :jvm-hang :low :nan :low :ulp :low})
+
+(def ^:private double-token #"-?\d+\.\d+(?:E-?\d+)?")
+
+(defn- close? [x y]
+  (or (= x y)
+      (< (Math/abs (- x y)) (* 1e-12 (max (Math/abs x) (Math/abs y))))))
+
+(defn- ulp-only?
+  "Do two renderings differ only in doubles that agree to 12 digits? A host's
+  libm and the JVM's Math may round a transcendental differently in the last
+  place, which is no Clojure semantics."
+  [a b]
+  (let [na (re-seq double-token a) nb (re-seq double-token b)]
+    (and (seq na)
+         (= (str/replace a double-token "D") (str/replace b double-token "D"))
+         (= (count na) (count nb))
+         (every? true? (map #(close? (parse-double %1) (parse-double %2)) na nb)))))
+
+(defn bucket
+  "nil when the two results agree, else the divergence's bucket."
+  [jvm jolt]
+  (let [a (parse-result jvm) b (parse-result jolt)
+        ka (:kind a) kb (:kind b)]
+    (cond
+      (and (= ka :value) (= kb :value))
+      (when (not= (:text a) (:text b))
+        (if (ulp-only? (:text a) (:text b)) :ulp :value))
+      (and (= ka :throw) (= kb :throw)) (when (not= (:root a) (:root b)) :throw-class)
+      (and (#{:hang :crash} ka) (#{:hang :crash} kb)) nil
+      (#{:hang :crash} kb) (if (= kb :hang) :jolt-hang :jolt-crash)
+      (#{:hang :crash} ka) :jvm-hang
+      (= kb :throw) :jolt-throws
+      (= ka :throw) :jvm-throws)))
+
+;; ---- documented divergences ------------------------------------------------
+
+(defn- contains-any? [s subs] (some #(str/includes? s %) subs))
+
+(def rules
+  [{:id :overflow-promotes
+    :doc "known-divergences.edn: an add whose operands were never proven long promotes to a bignum where the JVM raises (the 2^60 loop-overflow note)"
+    :match (fn [{:keys [b jvm]}]
+             (and (= b :jvm-throws)
+                  (= "ArithmeticException" (:root jvm))
+                  (re-find #"overflow" (:msg jvm))))}
+   {:id :bigint-collapse
+    :doc "known-divergences.edn :integer-box-model / :numeric-model: one exact integer type, so a BigInt in long range is a Long and a format or bit op the JVM refuses for BigInt answers"
+    :match (fn [{:keys [b jvm]}]
+             (and (= b :jvm-throws) (str/includes? (:msg jvm) "clojure.lang.BigInt")))}
+   {:id :lazy-seq-str
+    :doc "known-divergences.edn: (str (map inc [1 2])) is \"(2 3)\" on jolt, the JVM prints the LazySeq's identity"
+    :match (fn [{:keys [b jvm]}]
+             (and (= b :value) (re-find #"clojure\.lang\.\w+@H" (:text jvm))))}
+   {:id :format-width
+    :doc "known-divergences.edn: %x / %X / %o widen by the argument's Java type on the JVM; jolt takes the narrowest width holding the value"
+    :match (fn [{:keys [b form]}]
+             (and (#{:value :jvm-throws} b) (re-find #"%[-#+ 0,(]*\d*(\.\d+)?[xXo]" form)))}
+   {:id :char-out-of-range
+    :doc "known-divergences.edn: (char 128515) answers the code point; a jolt char is a code point, not a UTF-16 unit"
+    :match (fn [{:keys [b jvm]}]
+             (and (= b :jvm-throws) (str/includes? (:msg jvm) "out of range for char")))}
+   {:id :reader-conditional
+    :doc "known-divergences.edn :reader-model: read-string accepts #?(...) without :read-cond, and nested #() reads"
+    :match (fn [{:keys [form]}] (contains-any? form ["#?(" "#(#("]))}
+   {:id :nan
+    :doc "known-divergences.edn: NaN compares by value on jolt ((= ##NaN ##NaN) and NaN in collections); ordering with NaN is unspecified"
+    :match (fn [{:keys [b form]}] (and (#{:value :jvm-throws} b) (str/includes? form "NaN")))}
+   {:id :identity-hash
+    :doc "not a divergence: an array's or an object's hash is its identity, different on every run"
+    :match (fn [{:keys [b form]}]
+             (and (= b :value) (re-find #"\(hash \((int-array|long-array|double-array|object-array|to-array|into-array|Object\.)" form)))}
+   {:id :numeric-equals
+    :doc "known-divergences.edn :numeric-model: .equals on numbers answers what = answers ((.equals {:a 1} {:a 1N}), (.equals 1.5M 1.50M))"
+    :match (fn [{:keys [b form]}]
+             (and (= b :value) (str/includes? form "(.equals")
+                  (not (str/includes? form "FzRec"))))}
+   {:id :compile-error-class
+    :doc "known-divergences.edn: a compile diagnostic is an ExceptionInfo carrying :jolt.error/kind, where the JVM raises a CompilerException"
+    :match (fn [{:keys [b jvm jolt]}]
+             (and (= b :throw-class) (str/includes? (:cls jvm) "CompilerException")
+                  (= "ExceptionInfo" (:cls jolt))))}
+   {:id :digit-separators
+    :doc "README Differences: the reader takes digit separators such as 1_000_000"
+    :match (fn [{:keys [b form]}] (and (= b :jvm-throws) (re-find #"\d_\d" form)))}
+   {:id :print-dup-int
+    :doc "known-divergences.edn: *print-dup* of an int, short, byte or small BigInteger prints as a Long, there being one integer type"
+    :match (fn [{:keys [b jvm]}]
+             (and (= b :value)
+                  (re-find #"#=\(java\.lang\.(Integer|Short|Byte)\.|#=\(java\.math\.BigInteger\." (:text jvm))))}
+   {:id :int-cast-width
+    :doc "known-divergences.edn :integer-box-model: int/short/byte box as Long, so an Integer-typed overload or wrap is not visible"
+    :match (fn [{:keys [b form]}]
+             (and (#{:value :jvm-throws} b)
+                  (contains-any? form ["Integer/" "(int " "(short " "(byte " "unchecked-int"
+                                       "unchecked-short" "unchecked-byte" "unchecked-char"])))}])
+
+;; ---- divergences already in the catalog --------------------------------------
+;; Not documented by jolt, so still bugs, but already filed: a repeat is counted
+;; under the finding's id rather than shown again.
+
+(def known
+  [{:id :I2-cl-format
+    :match (fn [{:keys [b jolt]}]
+             (and (= b :jolt-throws)
+                  (re-find #"is not implemented|Directive \\\\\"[eEgGpP]\\\\\" is undefined|Directive \"[eEgGpP]\" is undefined"
+                           (str (:msg jolt)))))}
+   {:id :I5-reduce-kv
+    :match (fn [{:keys [b jolt]}]
+             (and (= b :jolt-throws) (str/includes? (str (:msg jolt)) ":kv-reduce of protocol")))}
+   {:id :I7-negative-zero
+    :match (fn [{:keys [b jvm jolt]}]
+             (and (= b :value)
+                  (= (str/replace (:text jvm) #"(?<![\d.])0\.0" "Z") (str/replace (:text jolt) #"-0\.0" "Z"))))}])
+
+(defn classify
+  "{:bucket b :severity s :rule id-or-nil :known id-or-nil} or nil when the
+  results agree."
+  [form jvm jolt]
+  (when-let [b (bucket jvm jolt)]
+    (let [ctx {:b b :form form :jvm (parse-result jvm) :jolt (parse-result jolt)}
+          rule (first (filter #((:match %) ctx) rules))
+          kn (when-not rule (first (filter #((:match %) ctx) known)))]
+      {:bucket b :severity (severity b) :rule (:id rule) :known (:id kn)})))
