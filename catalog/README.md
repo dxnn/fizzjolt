@@ -77,8 +77,8 @@ pass on both, and the same 51 fail on both: 49 hit the sandbox (`mktemp -d`,
 writes outside the tree), `lazyretain` needs GNU `timeout`, and
 `scifunctional` needs the network to fetch from Clojars. The Gambit gates are
 among the 49, so Gambit is unchecked. No gate that can run here regressed.
-The sweep was not repeated after the rebase. A full `make ci` outside the
-sandbox is the remaining check.
+The sweep was not repeated after the rebase. The remaining check is upstream
+CI on each PR, which builds Gambit 4.9.8 and runs every gate.
 
 ## Issues
 
