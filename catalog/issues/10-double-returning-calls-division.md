@@ -17,7 +17,9 @@ the division takes the Object path, and that path throws:
 
 `known-divergences.edn` documents why division depends on the overload the
 compiler picks, but not this case, where the JVM's static type is known from
-the method alone.
+the method alone. #1839 made the division-by-zero messages follow the
+overload the JVM picks; this is the case where that overload follows from a
+call's return type.
 
 Where: `math-fl-ops` in `jolt-core/jolt/passes/numeric.clj` types a Math call
 only on the lowering branch. Typing the result `:double` regardless needs each

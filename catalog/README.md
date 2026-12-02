@@ -11,6 +11,11 @@ a PR, in the body for an issue.
 (`branch:` and `title:` for a PR, `title:` for an issue), a blank line, then the
 body.
 
+Checked on 2026-12-02 against every issue (370) and PR (1637) on
+jolt-lang/jolt, open and closed: none covers a catalog item. Texts that build
+on earlier work cite it: PR 14 cites #940, PR 20 #1839 and #1894, issue 02
+#193 and #343, issue 10 #1839.
+
 ## Pull requests
 
 Each branch is one or more commits off main `04710bed`, with corpus rows and a
@@ -55,6 +60,13 @@ conflict: 19 and 26 both edit the end of `fmt-general` in
 `natives-format.ss`; keep 26's zero test and 19's `#f` arguments. The other
 shared files (`bigdec.ss` for 04, 10, 11; `seq.ss` for 04, 16, 17, 22) merge
 without conflict.
+
+Upstream main has moved to `e8afef70` (55 commits) since `04710bed`. None of
+those commits fixes a catalog item, but two of them add Fixed entries at the
+spot where every branch adds its own, so each branch conflicts with main in
+`CHANGELOG.md`, and 09 also in the seed files. `corpus.edn`, `seq.ss`,
+`30-macros.clj` and `known-divergences.edn` changed on both sides, in separate
+places.
 
 Every CI gate was run one by one on main and on the 27 applied together: 163
 pass on both, and the same 51 fail on both: 49 hit the sandbox (`mktemp -d`,

@@ -25,6 +25,9 @@ Clojure's `src/clj/clojure/pprint/cl_format.clj` (EPL, like the rest of this
 file's port). `~P` alone is about fifteen lines. `clojure.pprint` is one of the
 seed-embedded namespaces, so a fix needs `make remint`.
 
+History: #193 ported cl-format without `~R`, `~P`, `~E` or `~G`; #343 added
+`~R`'s radix and roman forms and left English as the residual.
+
 Red corpus row (expected value from JVM Clojure 1.12.4):
 
 ```clojure
