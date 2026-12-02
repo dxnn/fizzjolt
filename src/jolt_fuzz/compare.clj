@@ -72,6 +72,8 @@
         (if (ulp-only? (:text a) (:text b)) :ulp :value))
       (and (= ka :throw) (= kb :throw)) (when (not= (:root a) (:root b)) :throw-class)
       (and (#{:hang :crash} ka) (#{:hang :crash} kb)) nil
+      ;; both ran out: the JVM's heap or stack limit, jolt's stall or kill
+      (and (= ka :throw) (#{"OutOfMemoryError" "StackOverflowError"} (:root a)) (#{:hang :crash} kb)) nil
       (#{:hang :crash} kb) (if (= kb :hang) :jolt-hang :jolt-crash)
       (#{:hang :crash} ka) :jvm-hang
       (= kb :throw) :jolt-throws
@@ -132,6 +134,21 @@
     :match (fn [{:keys [b jvm]}]
              (and (= b :value)
                   (re-find #"#=\(java\.lang\.(Integer|Short|Byte)\.|#=\(java\.math\.BigInteger\." (:text jvm))))}
+   {:id :ratio-to-double
+    :doc "known-divergences.edn (jolt-p4u05): a ratio becomes the nearest double; the JVM's Ratio.doubleValue rounds through BigDecimal at DECIMAL64 first, so (double 2/3) differs in the last place"
+    :match (fn [{:keys [b form]}]
+             (and (#{:value :ulp} b) (re-find #"(?<![\d.])\d+/\d+(?![\d.])" form)))}
+   {:id :identical-numbers
+    :doc "known-divergences.edn :concurrency-model / :integer-box-model: a number has no box identity, so identical? on equal numbers is true"
+    :match (fn [{:keys [b form]}] (and (= b :value) (str/includes? form "(identical? ")))}
+   {:id :bigint-predicates
+    :doc "known-divergences.edn :integer-box-model: a BigInt in long range is a Long, so int? and its kin answer true for it"
+    :match (fn [{:keys [b form]}]
+             (and (= b :value) (re-find #"\((int|nat-int|pos-int|neg-int)\? " form)
+                  (re-find #"bigint|biginteger|\dN\b" form)))}
+   {:id :format-hash-int
+    :doc "known-divergences.edn :integer-box-model: %h hashes the value as a Long; the JVM hashes an int-returning call's Integer"
+    :match (fn [{:keys [b form]}] (and (= b :value) (re-find #"%[-#+ 0,(]*\d*(\.\d+)?[hH]" form)))}
    {:id :int-cast-width
     :doc "known-divergences.edn :integer-box-model: int/short/byte box as Long, so an Integer-typed overload or wrap is not visible"
     :match (fn [{:keys [b form]}]
@@ -155,7 +172,55 @@
    {:id :I7-negative-zero
     :match (fn [{:keys [b jvm jolt]}]
              (and (= b :value)
-                  (= (str/replace (:text jvm) #"(?<![\d.])0\.0" "Z") (str/replace (:text jolt) #"-0\.0" "Z"))))}])
+                  (= (str/replace (:text jvm) #"(?<![\d.])0\.0" "Z") (str/replace (:text jolt) #"-0\.0" "Z"))))}
+   {:id :bigint-of-bigdec
+    :match (fn [{:keys [b jolt]}] (and (= b :jolt-throws) (str/includes? (str (:msg jolt)) "is not a real number")))}
+   {:id :str-quoting
+    ;; str/join and str of a sorted coll render nested strings unquoted
+    :match (fn [{:keys [b jvm jolt]}]
+             (and (= b :value) (str/includes? (:text jvm) "\\\"")
+                  (= (str/replace (:text jvm) #"[\\\"]" "") (str/replace (:text jolt) #"[\\\"]" ""))))}
+   {:id :comparator-int-result
+    ;; the JVM's fn-as-Comparator takes the int value of a long result
+    :match (fn [{:keys [b form]}] (and (= b :value) (str/includes? form "(fn [a b] (- a b))")))}
+   {:id :pow-generic
+    :match (fn [{:keys [b form jolt]}] (and (= b :value) (str/includes? form "pow") (str/includes? (:text jolt) "NaN")))}
+   {:id :double-tostring-float
+    :match (fn [{:keys [b form]}] (and (= b :value) (str/includes? form "Double/toString") (str/includes? form "(float ")))}
+   {:id :regex-word-boundary
+    :match (fn [{:keys [b form]}] (and (#{:value :jolt-throws} b) (str/includes? form "\\b")))}
+   {:id :format-upper-nonfinite
+    :match (fn [{:keys [b form jvm]}] (and (= b :value) (re-find #"%[^%]*[EG]" form) (re-find #"INFINITY|NAN" (:text jvm))))}
+   {:id :format-alternate-point
+    :match (fn [{:keys [b form]}] (and (= b :value) (re-find #"%[-+ 0,(]*#[-+ 0,(]*\d*\.0[efEf]" form)))}
+   {:id :regroups-class
+    :match (fn [{:keys [b jvm jolt]}] (and (= b :throw-class) (= "IllegalStateException" (:root jvm))
+                                           (str/includes? (str (:msg jolt)) "No match found")))}
+   {:id :format-error-class
+    :match (fn [{:keys [b form jvm]}] (and (= b :throw-class) (str/includes? form "(format ")
+                                           (re-find #"Format" (:root jvm))))}
+   {:id :tostring-infinite
+    :match (fn [{:keys [b jvm jolt]}]
+             (and (= b :value) (re-find #"##-?[Ii]nf|##NaN" (:text jolt))
+                  (re-find #"[Ii]nfinity|NaN" (:text jvm))))}
+   {:id :split-trailing-empty
+    :match (fn [{:keys [b form jvm jolt]}]
+             (and (= b :value) (re-find #"split" form)
+                  (= (str/replace (:text jvm) #" \"\"\]" "]") (:text jolt))))}
+   {:id :print-level-lazy
+    :match (fn [{:keys [b form]}] (and (#{:value :jolt-throws} b) (str/includes? form "*print-level*")))}
+   {:id :bigdec-hash
+    :match (fn [{:keys [b form]}] (and (= b :value) (str/includes? form "(hash") (re-find #"\dM\b" form)))}
+   {:id :bigdec-math-context
+    :match (fn [{:keys [b form]}] (and (#{:value :jolt-throws} b) (str/includes? form "with-precision")))}
+   {:id :record-equals-map
+    :match (fn [{:keys [b form]}] (and (= b :value) (str/includes? form ".equals") (str/includes? form "FzRec")))}
+   {:id :partition-zero
+    :match (fn [{:keys [b form]}] (and (= b :value) (re-find #"\(partitionv? 0 " form)))}
+   {:id :nth-message
+    :match (fn [{:keys [b jvm jolt]}] (and (= b :value) (= "nil" (:text jvm)) (str/includes? (:text jolt) "out of bounds")))}
+   {:id :format-bigdec-zero-exponent
+    :match (fn [{:keys [b form]}] (and (= b :value) (re-find #"%[-#+ 0,(]*\d*(\.\d+)?[eEgG]" form) (re-find #"0E[+-]?\d+M|0\.0+M" form)))}])
 
 (defn classify
   "{:bucket b :severity s :rule id-or-nil :known id-or-nil} or nil when the
