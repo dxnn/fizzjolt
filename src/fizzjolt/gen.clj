@@ -1,4 +1,4 @@
-(ns jolt-fuzz.gen
+(ns fizzjolt.gen
   "Seeded, type-directed generation of Clojure forms.
 
   A form is built as data and printed with pr-str, so the batch file holds

@@ -1,4 +1,4 @@
-(ns jolt-fuzz.exec
+(ns fizzjolt.exec
   "Running a batch of forms through one runtime.
 
   Each runtime is a fresh process running runner/runner.clj over the batch

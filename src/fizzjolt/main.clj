@@ -1,4 +1,4 @@
-(ns jolt-fuzz.main
+(ns fizzjolt.main
   "Command line: fuzz, shrink, report.
 
     bb fuzz   :seed 1 :batches 20 :size 400 :out out/run-1
@@ -9,10 +9,10 @@
   bucket and the documented rule that matched, if any) and stats.edn. shrink
   picks representatives of each undocumented divergence and writes
   shrunk.edn. report groups the shrunk forms and writes catalog.md."
-  (:require [jolt-fuzz.gen :as gen]
-            [jolt-fuzz.exec :as exec]
-            [jolt-fuzz.compare :as cmp]
-            [jolt-fuzz.shrink :as shrink]
+  (:require [fizzjolt.gen :as gen]
+            [fizzjolt.exec :as exec]
+            [fizzjolt.compare :as cmp]
+            [fizzjolt.shrink :as shrink]
             [babashka.fs :as fs]
             [clojure.edn :as edn]
             [clojure.string :as str]))

@@ -4,10 +4,10 @@
 ;; candidates) are checked directly. The canonical rendering is checked end to
 ;; end: the fixture forms must render identically on JVM Clojure and on jolt,
 ;; or every comparison built on it is noise.
-(require '[jolt-fuzz.gen :as gen]
-         '[jolt-fuzz.compare :as cmp]
-         '[jolt-fuzz.shrink :as shrink]
-         '[jolt-fuzz.exec :as exec]
+(require '[fizzjolt.gen :as gen]
+         '[fizzjolt.compare :as cmp]
+         '[fizzjolt.shrink :as shrink]
+         '[fizzjolt.exec :as exec]
          '[babashka.fs :as fs]
          '[clojure.string :as str])
 

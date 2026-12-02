@@ -2,7 +2,7 @@
 ;; Re-run every stored divergence that no documented rule explains on the jolt
 ;; binary in FUZZ_JOLT, compare against the stored JVM result, and write
 ;; OUT-DIR/still.edn (still diverging, reclassified) and a summary.
-(require '[jolt-fuzz.exec :as exec] '[jolt-fuzz.compare :as cmp]
+(require '[fizzjolt.exec :as exec] '[fizzjolt.compare :as cmp]
          '[babashka.fs :as fs] '[clojure.edn :as edn] '[clojure.string :as str])
 
 (defn read-lines [f]

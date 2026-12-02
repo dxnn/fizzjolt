@@ -101,7 +101,7 @@ became PR 17.
 
 ## Not reported
 
-The fuzzer's `rules` (`src/jolt_fuzz/compare.clj`) match divergences that
+The fuzzer's `rules` (`src/fizzjolt/compare.clj`) match divergences that
 `known-divergences.edn` documents and count them instead: overflow promotion,
 the BigInt/Long collapse, `str` of a lazy seq, `%x` width, `(?U)`, characters
 past U+FFFF, Ratio to double, numeric `.equals`, compile errors as ExceptionInfo,

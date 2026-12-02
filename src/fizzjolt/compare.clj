@@ -1,4 +1,4 @@
-(ns jolt-fuzz.compare
+(ns fizzjolt.compare
   "Deciding whether two runtimes' results for one form diverge, and how badly.
 
   A result is a runner line: a canonical value, or \"!THROW <class> <root

@@ -1,12 +1,12 @@
 {:paths ["src"]
  :tasks
  {fuzz   {:doc "Generate and compare: bb fuzz :seed 1 :batches 10 :size 400 :out out/run-1"
-          :task (apply (requiring-resolve 'jolt-fuzz.main/-main) "fuzz" *command-line-args*)}
+          :task (apply (requiring-resolve 'fizzjolt.main/-main) "fuzz" *command-line-args*)}
   reclassify {:doc "Re-apply the current rules to a run: bb reclassify :out out/run-1"
-              :task (apply (requiring-resolve 'jolt-fuzz.main/-main) "reclassify" *command-line-args*)}
+              :task (apply (requiring-resolve 'fizzjolt.main/-main) "reclassify" *command-line-args*)}
   shrink {:doc "Shrink undocumented divergences: bb shrink :out out/run-1"
-          :task (apply (requiring-resolve 'jolt-fuzz.main/-main) "shrink" *command-line-args*)}
+          :task (apply (requiring-resolve 'fizzjolt.main/-main) "shrink" *command-line-args*)}
   report {:doc "Write catalog.md: bb report :out out/run-1"
-          :task (apply (requiring-resolve 'jolt-fuzz.main/-main) "report" *command-line-args*)}
+          :task (apply (requiring-resolve 'fizzjolt.main/-main) "report" *command-line-args*)}
   test   {:doc "Self-tests of the fuzzer"
           :task (load-file "test/run_tests.clj")}}}

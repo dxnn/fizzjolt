@@ -1,4 +1,4 @@
-(ns jolt-fuzz.shrink
+(ns fizzjolt.shrink
   "Reducing a divergent form to a small one that still diverges the same way.
 
   A round proposes every one-step reduction of the current form: hoist a
@@ -7,8 +7,8 @@
   collection literal, simplify a number or a string. All of them run as one
   batch on both runtimes; the smallest candidate still in the original bucket
   wins, and the next round starts from it. It stops when no candidate wins."
-  (:require [jolt-fuzz.exec :as exec]
-            [jolt-fuzz.compare :as cmp]
+  (:require [fizzjolt.exec :as exec]
+            [fizzjolt.compare :as cmp]
             [babashka.fs :as fs]
             [clojure.string :as str]))
 
