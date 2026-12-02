@@ -32,6 +32,14 @@ passes on every branch, and on all 27 applied together (local branch
 `mathfl`). Run on `e8afef70` without the fixes, all 56 corpus cases the
 branches add fail (41 wrong values, 15 crashes), and nothing else changes.
 
+09 is the one branch that carries seeds, so every upstream merge that re-mints
+them conflicts with it, and GitHub runs no workflows on a PR that conflicts
+(#1997 and #2003 had re-minted them before the PRs went up). It was rebased
+onto `a1341761`, then merged up to `67e7e169` with a fresh remint (`f49db62a`),
+as upstream updates its own branches. Its code and rows are unchanged, and
+`make corpus` passes. The next re-mint on main will conflict with it again,
+and the merge will need another remint then.
+
 | # | Branch | Fixes |
 |---|--------|-------|
 | 01 | fix/cat-mapcat-reduced | `cat` and the `mapcat` transducer ignore `reduced` |

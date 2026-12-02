@@ -35,8 +35,9 @@ and fixed on branches in ../jolt (PRs) or written up as issues.
   issues, published 2026-12-02 through the fork `dxnn/jolt`
   (`publish.sh --remote fork`): PRs jolt-lang/jolt#2008–#2034, issues
   #2035–#2045, in catalog order.
-- The fix branches are rebased onto upstream main `e8afef70`, deduped against
-  every upstream issue and PR. ../jolt `integration/all-fixes-4` is all 27 on
+- The fix branches are rebased onto upstream main `e8afef70` (09, which
+  carries seeds, is merged up to `67e7e169`), deduped against every upstream
+  issue and PR. ../jolt `integration/all-fixes-4` is all 27 on
   that main, local only; its corpus passes, and the default binary is built
   from it. The CI gate sweep ran on the earlier `04710bed` base
   (`integration/all-fixes-3`).
