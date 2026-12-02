@@ -158,69 +158,96 @@
 
 ;; ---- divergences already in the catalog --------------------------------------
 ;; Not documented by jolt, so still bugs, but already filed: a repeat is counted
-;; under the finding's id rather than shown again.
+;; under the finding's id rather than shown again. Each id names its catalog/
+;; entry where it has one (pr-NN, issue-NN).
 
 (def known
-  [{:id :I2-cl-format
+  [{:id :issue-02-cl-format
     :match (fn [{:keys [b jolt]}]
              (and (= b :jolt-throws)
                   (re-find #"is not implemented|Directive \\\\\"[eEgGpP]\\\\\" is undefined|Directive \"[eEgGpP]\" is undefined"
                            (str (:msg jolt)))))}
-   {:id :I5-reduce-kv
+   {:id :pr-17-reduce-kv
     :match (fn [{:keys [b jolt]}]
              (and (= b :jolt-throws) (str/includes? (str (:msg jolt)) ":kv-reduce of protocol")))}
-   {:id :I7-negative-zero
+   {:id :issue-06-negative-zero
     :match (fn [{:keys [b jvm jolt]}]
              (and (= b :value)
                   (= (str/replace (:text jvm) #"(?<![\d.])0\.0" "Z") (str/replace (:text jolt) #"-0\.0" "Z"))))}
-   {:id :bigint-of-bigdec
+   {:id :pr-10-bigint-of-bigdec
     :match (fn [{:keys [b jolt]}] (and (= b :jolt-throws) (str/includes? (str (:msg jolt)) "is not a real number")))}
-   {:id :str-quoting
+   {:id :pr-06-pr-12-str-quoting
     ;; str/join and str of a sorted coll render nested strings unquoted
     :match (fn [{:keys [b jvm jolt]}]
              (and (= b :value) (str/includes? (:text jvm) "\\\"")
                   (= (str/replace (:text jvm) #"[\\\"]" "") (str/replace (:text jolt) #"[\\\"]" ""))))}
-   {:id :comparator-int-result
+   {:id :issue-11-comparator-int-result
     ;; the JVM's fn-as-Comparator takes the int value of a long result
     :match (fn [{:keys [b form]}] (and (= b :value) (str/includes? form "(fn [a b] (- a b))")))}
-   {:id :pow-generic
+   {:id :pr-20-pow-generic
     :match (fn [{:keys [b form jolt]}] (and (= b :value) (str/includes? form "pow") (str/includes? (:text jolt) "NaN")))}
-   {:id :double-tostring-float
+   {:id :pr-13-double-tostring-float
     :match (fn [{:keys [b form]}] (and (= b :value) (str/includes? form "Double/toString") (str/includes? form "(float ")))}
-   {:id :regex-word-boundary
+   {:id :issue-08-regex-word-boundary
     :match (fn [{:keys [b form]}] (and (#{:value :jolt-throws} b) (str/includes? form "\\b")))}
-   {:id :format-upper-nonfinite
+   {:id :pr-19-format-upper-nonfinite
     :match (fn [{:keys [b form jvm]}] (and (= b :value) (re-find #"%[^%]*[EG]" form) (re-find #"INFINITY|NAN" (:text jvm))))}
-   {:id :format-alternate-point
+   {:id :pr-19-format-alternate-point
     :match (fn [{:keys [b form]}] (and (= b :value) (re-find #"%[-+ 0,(]*#[-+ 0,(]*\d*\.0[efEf]" form)))}
-   {:id :regroups-class
+   {:id :pr-18-regroups-class
     :match (fn [{:keys [b jvm jolt]}] (and (= b :throw-class) (= "IllegalStateException" (:root jvm))
                                            (str/includes? (str (:msg jolt)) "No match found")))}
-   {:id :format-error-class
+   {:id :issue-09-format-error-class
     :match (fn [{:keys [b form jvm]}] (and (= b :throw-class) (str/includes? form "(format ")
                                            (re-find #"Format" (:root jvm))))}
-   {:id :tostring-infinite
+   {:id :pr-13-tostring-infinite
     :match (fn [{:keys [b jvm jolt]}]
              (and (= b :value) (re-find #"##-?[Ii]nf|##NaN" (:text jolt))
                   (re-find #"[Ii]nfinity|NaN" (:text jvm))))}
-   {:id :split-trailing-empty
+   {:id :pr-14-split-trailing-empty
     :match (fn [{:keys [b form jvm jolt]}]
              (and (= b :value) (re-find #"split" form)
                   (= (str/replace (:text jvm) #" \"\"\]" "]") (:text jolt))))}
-   {:id :print-level-lazy
+   {:id :pr-15-print-level-lazy
     :match (fn [{:keys [b form]}] (and (#{:value :jolt-throws} b) (str/includes? form "*print-level*")))}
-   {:id :bigdec-hash
+   {:id :pr-11-bigdec-hash
     :match (fn [{:keys [b form]}] (and (= b :value) (str/includes? form "(hash") (re-find #"\dM\b" form)))}
-   {:id :bigdec-math-context
+   {:id :pr-04-bigdec-math-context
     :match (fn [{:keys [b form]}] (and (#{:value :jolt-throws} b) (str/includes? form "with-precision")))}
-   {:id :record-equals-map
+   {:id :pr-25-record-equals-map
     :match (fn [{:keys [b form]}] (and (= b :value) (str/includes? form ".equals") (str/includes? form "FzRec")))}
-   {:id :partition-zero
+   {:id :pr-24-partition-zero
     :match (fn [{:keys [b form]}] (and (= b :value) (re-find #"\(partitionv? 0 " form)))}
-   {:id :nth-message
+   {:id :issue-11-nth-message
     :match (fn [{:keys [b jvm jolt]}] (and (= b :value) (= "nil" (:text jvm)) (str/includes? (:text jolt) "out of bounds")))}
-   {:id :format-bigdec-zero-exponent
-    :match (fn [{:keys [b form]}] (and (= b :value) (re-find #"%[-#+ 0,(]*\d*(\.\d+)?[eEgG]" form) (re-find #"0E[+-]?\d+M|0\.0+M" form)))}])
+   {:id :pr-26-format-bigdec-zero-exponent
+    :match (fn [{:keys [b form]}] (and (= b :value) (re-find #"%[-#+ 0,(]*\d*(\.\d+)?[eEgG]" form) (re-find #"0E[+-]?\d+M|0\.0+M" form)))}
+   {:id :pr-21-nth
+    :match (fn [{:keys [b form jolt]}]
+             (and (#{:jolt-throws :value} b) (str/includes? form "(nth ")
+                  (or (re-find #"nth not supported|forced" (str (:msg jolt) (:text jolt)))
+                      (re-find #" -\d+ [^)]+\)" form))))}
+   {:id :pr-22-long-cast
+    :match (fn [{:keys [jolt]}] (str/includes? (str (:msg jolt)) "exact: no exact representation"))}
+   {:id :pr-23-array-print
+    :match (fn [{:keys [b jvm jolt]}]
+             (and (= b :value) (str/includes? (:text jvm) "#object[[")
+                  (not (str/includes? (:text jolt) "#object[["))))}
+   {:id :pr-27-split-limit
+    :match (fn [{:keys [jolt]}] (re-find #"fx[-<>=?+*]*: \d+ is not a fixnum" (str (:msg jolt))))}
+   {:id :issue-10-double-division
+    :match (fn [{:keys [b jvm jolt]}]
+             (and (= b :jolt-throws) (str/includes? (str (:msg jolt)) "Divide by zero")
+                  (re-find #"Inf|NaN" (str (:text jvm)))))}
+   {:id :issue-11-minor
+    :match (fn [{:keys [b form]}]
+             (and (= b :value)
+                  (or (and (str/includes? form "counted?") (str/includes? form "(drop "))
+                      (and (str/includes? form "halt-when") (str/includes? form "(sequence "))
+                      (and (str/includes? form "*print-dup*") (str/includes? form "sorted-map"))
+                      (and (str/includes? form "abs") (str/includes? form "-9223372036854775808"))
+                      (and (str/includes? form "pp/pprint")
+                           (or (str/includes? form "*print-length* 0") (str/includes? form "set"))))))}])
 
 (defn classify
   "{:bucket b :severity s :rule id-or-nil :known id-or-nil} or nil when the
