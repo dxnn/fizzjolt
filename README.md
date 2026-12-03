@@ -58,3 +58,8 @@ Paths come from the environment: `FUZZ_JOLT` (default `../tmp/jolt-integ4/jolt`)
 
 The findings, triaged, are in `catalog/`, and `scripts/publish.sh` pushes the
 fix branches and files the PRs and issues upstream.
+
+## License
+
+[Eclipse Public License 2.0](https://www.eclipse.org/legal/epl-2.0/), the
+license jolt uses. The text is in `LICENSE`.
